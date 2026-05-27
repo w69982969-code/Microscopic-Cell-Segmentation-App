@@ -1,0 +1,447 @@
+<html>
+<head>
+<title>MainActivity.kt</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #cf8e6d;}
+.s1 { color: #bcbec4;}
+.s2 { color: #bcbec4;}
+.s3 { color: #7a7e85;}
+.s4 { color: #2aacb8;}
+.s5 { color: #6aab73;}
+</style>
+</head>
+<body bgcolor="#191a1c">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+MainActivity.kt</font>
+</center></td></tr></table>
+<pre><span class="s0">package </span><span class="s1">com</span><span class="s2">.</span><span class="s1">example</span><span class="s2">.</span><span class="s1">cellposemobile</span>
+
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">graphics</span><span class="s2">.</span><span class="s1">Bitmap</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">graphics</span><span class="s2">.</span><span class="s1">BitmapFactory</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">graphics</span><span class="s2">.</span><span class="s1">Color</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">net</span><span class="s2">.</span><span class="s1">Uri</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">os</span><span class="s2">.</span><span class="s1">Bundle</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">widget</span><span class="s2">.</span><span class="s1">Button</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">widget</span><span class="s2">.</span><span class="s1">ImageView</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">widget</span><span class="s2">.</span><span class="s1">Toast</span>
+<span class="s1">import androidx</span><span class="s2">.</span><span class="s1">activity</span><span class="s2">.</span><span class="s1">result</span><span class="s2">.</span><span class="s1">contract</span><span class="s2">.</span><span class="s1">ActivityResultContracts</span>
+<span class="s1">import androidx</span><span class="s2">.</span><span class="s1">appcompat</span><span class="s2">.</span><span class="s1">app</span><span class="s2">.</span><span class="s1">AppCompatActivity</span>
+<span class="s1">import org</span><span class="s2">.</span><span class="s1">opencv</span><span class="s2">.</span><span class="s1">android</span><span class="s2">.</span><span class="s1">OpenCVLoader</span>
+<span class="s1">import org</span><span class="s2">.</span><span class="s1">opencv</span><span class="s2">.</span><span class="s1">core</span><span class="s2">.*</span>
+<span class="s1">import org</span><span class="s2">.</span><span class="s1">opencv</span><span class="s2">.</span><span class="s1">imgproc</span><span class="s2">.</span><span class="s1">Imgproc</span>
+<span class="s1">import java</span><span class="s2">.</span><span class="s1">io</span><span class="s2">.</span><span class="s1">InputStream</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">view</span><span class="s2">.</span><span class="s1">MotionEvent</span>
+<span class="s1">import org</span><span class="s2">.</span><span class="s1">opencv</span><span class="s2">.</span><span class="s1">core</span><span class="s2">.</span><span class="s1">MatOfInt</span>
+<span class="s1">import org</span><span class="s2">.</span><span class="s1">opencv</span><span class="s2">.</span><span class="s1">core</span><span class="s2">.</span><span class="s1">MatOfPoint</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">widget</span><span class="s2">.</span><span class="s1">TextView</span>
+<span class="s1">import android</span><span class="s2">.</span><span class="s1">graphics</span><span class="s2">.</span><span class="s1">Matrix  </span><span class="s3">// 解决 image_a212f2.png 报错</span>
+
+<span class="s0">class </span><span class="s1">MainActivity : AppCompatActivity</span><span class="s2">() {</span>
+
+    <span class="s1">private lateinit </span><span class="s0">var </span><span class="s1">cellpose: CellposeNet</span>
+    <span class="s1">private lateinit </span><span class="s0">var </span><span class="s1">imageView: ImageView</span>
+    <span class="s1">private </span><span class="s0">var </span><span class="s1">isOpenCVReady </span><span class="s2">= </span><span class="s0">false</span>
+
+    <span class="s3">// 【关键改动】定义一个全局变量，用来存放用户选中的那张图</span>
+    <span class="s1">private </span><span class="s0">var </span><span class="s1">currentBitmap: Bitmap? </span><span class="s2">= </span><span class="s0">null</span>
+
+    <span class="s1">private </span><span class="s0">var </span><span class="s1">lastMaskData: FloatArray? </span><span class="s2">= </span><span class="s0">null</span>
+    <span class="s1">private </span><span class="s0">var </span><span class="s1">lastFinalLabels: IntArray? </span><span class="s2">= </span><span class="s0">null</span>
+    <span class="s1">private </span><span class="s0">var </span><span class="s1">lastNumLabels: Int </span><span class="s2">= </span><span class="s4">0</span>
+    <span class="s1">private </span><span class="s0">var </span><span class="s1">lastLabelColors: IntArray? </span><span class="s2">= </span><span class="s0">null</span>
+
+    <span class="s1">private </span><span class="s0">var </span><span class="s1">lastColorMask: Bitmap? </span><span class="s2">= </span><span class="s0">null</span>
+
+    <span class="s3">// 1. 相册启动器：现在只负责选图，不跑推理</span>
+    <span class="s1">private </span><span class="s0">val </span><span class="s1">pickImageLauncher </span><span class="s2">= </span><span class="s1">registerForActivityResult</span><span class="s2">(</span><span class="s1">ActivityResultContracts</span><span class="s2">.</span><span class="s1">GetContent</span><span class="s2">()) { </span><span class="s1">uri: Uri? </span><span class="s2">-&gt;</span>
+        <span class="s1">uri?</span><span class="s2">.</span><span class="s1">let </span><span class="s2">{</span>
+            <span class="s0">val </span><span class="s1">inputStream: InputStream? </span><span class="s2">= </span><span class="s1">contentResolver</span><span class="s2">.</span><span class="s1">openInputStream</span><span class="s2">(</span><span class="s1">uri</span><span class="s2">)</span>
+            <span class="s0">val </span><span class="s1">bitmap </span><span class="s2">= </span><span class="s1">BitmapFactory</span><span class="s2">.</span><span class="s1">decodeStream</span><span class="s2">(</span><span class="s1">inputStream</span><span class="s2">)</span>
+            <span class="s1">inputStream?</span><span class="s2">.</span><span class="s1">close</span><span class="s2">()</span>
+
+            <span class="s0">if </span><span class="s2">(</span><span class="s1">bitmap </span><span class="s2">!= </span><span class="s0">null</span><span class="s2">) {</span>
+                <span class="s1">currentBitmap </span><span class="s2">= </span><span class="s1">bitmap         </span><span class="s3">// 把图存起来</span>
+                <span class="s1">imageView</span><span class="s2">.</span><span class="s1">setImageBitmap</span><span class="s2">(</span><span class="s1">bitmap</span><span class="s2">) </span><span class="s3">// 显示到屏幕上</span>
+                <span class="s1">Toast</span><span class="s2">.</span><span class="s1">makeText</span><span class="s2">(</span><span class="s0">this</span><span class="s2">, </span><span class="s5">&quot;图片载入成功，可以点击推理了&quot;</span><span class="s2">, </span><span class="s1">Toast</span><span class="s2">.</span><span class="s1">LENGTH_SHORT</span><span class="s2">).</span><span class="s1">show</span><span class="s2">()</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+    <span class="s2">}</span>
+
+    <span class="s1">override </span><span class="s0">fun </span><span class="s1">onCreate</span><span class="s2">(</span><span class="s1">savedInstanceState: Bundle?</span><span class="s2">) {</span>
+        <span class="s0">super</span><span class="s2">.</span><span class="s1">onCreate</span><span class="s2">(</span><span class="s1">savedInstanceState</span><span class="s2">)</span>
+        <span class="s1">setContentView</span><span class="s2">(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">layout</span><span class="s2">.</span><span class="s1">activity_main</span><span class="s2">)</span>
+
+        <span class="s3">// 初始化 OpenCV</span>
+        <span class="s0">if </span><span class="s2">(</span><span class="s1">OpenCVLoader</span><span class="s2">.</span><span class="s1">initDebug</span><span class="s2">()) {</span>
+            <span class="s1">isOpenCVReady </span><span class="s2">= </span><span class="s0">true</span>
+        <span class="s2">} </span><span class="s0">else </span><span class="s2">{</span>
+            <span class="s1">Toast</span><span class="s2">.</span><span class="s1">makeText</span><span class="s2">(</span><span class="s0">this</span><span class="s2">, </span><span class="s5">&quot;OpenCV 初始化失败&quot;</span><span class="s2">, </span><span class="s1">Toast</span><span class="s2">.</span><span class="s1">LENGTH_LONG</span><span class="s2">).</span><span class="s1">show</span><span class="s2">()</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 初始化 AI 模型</span>
+        <span class="s0">try </span><span class="s2">{</span>
+            <span class="s1">cellpose </span><span class="s2">= </span><span class="s1">CellposeNet</span><span class="s2">(</span><span class="s0">this</span><span class="s2">)</span>
+        <span class="s2">} </span><span class="s1">catch </span><span class="s2">(</span><span class="s1">e: Exception</span><span class="s2">) {</span>
+            <span class="s1">Toast</span><span class="s2">.</span><span class="s1">makeText</span><span class="s2">(</span><span class="s0">this</span><span class="s2">, </span><span class="s5">&quot;模型加载失败: </span><span class="s0">${</span><span class="s1">e</span><span class="s2">.</span><span class="s1">message</span><span class="s0">}</span><span class="s5">&quot;</span><span class="s2">, </span><span class="s1">Toast</span><span class="s2">.</span><span class="s1">LENGTH_LONG</span><span class="s2">).</span><span class="s1">show</span><span class="s2">()</span>
+        <span class="s2">}</span>
+
+        <span class="s1">imageView </span><span class="s2">= </span><span class="s1">findViewById</span><span class="s2">(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">cellImageView</span><span class="s2">)</span>
+
+        <span class="s3">// 【绑定所有按钮】</span>
+        <span class="s0">val </span><span class="s1">btnSelect </span><span class="s2">= </span><span class="s1">findViewById</span><span class="s2">&lt;</span><span class="s1">Button</span><span class="s2">&gt;(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">btnSelect</span><span class="s2">)</span>
+        <span class="s0">val </span><span class="s1">btnInference </span><span class="s2">= </span><span class="s1">findViewById</span><span class="s2">&lt;</span><span class="s1">Button</span><span class="s2">&gt;(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">btnInference</span><span class="s2">)</span>
+        <span class="s3">// 1. 在这里获取新按钮的引用</span>
+
+
+        <span class="s3">// 按钮1：只选图</span>
+        <span class="s1">btnSelect</span><span class="s2">.</span><span class="s1">setOnClickListener </span><span class="s2">{</span>
+            <span class="s1">pickImageLauncher</span><span class="s2">.</span><span class="s1">launch</span><span class="s2">(</span><span class="s5">&quot;image/*&quot;</span><span class="s2">)</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 按钮2：只跑推理</span>
+        <span class="s1">btnInference</span><span class="s2">.</span><span class="s1">setOnClickListener </span><span class="s2">{</span>
+            <span class="s0">val </span><span class="s1">bitmapToProcess </span><span class="s2">= </span><span class="s1">currentBitmap</span>
+            <span class="s0">if </span><span class="s2">(</span><span class="s1">bitmapToProcess </span><span class="s2">!= </span><span class="s0">null</span><span class="s2">) {</span>
+                <span class="s0">if </span><span class="s2">(</span><span class="s1">isOpenCVReady</span><span class="s2">) {</span>
+                    <span class="s1">runInference</span><span class="s2">(</span><span class="s1">bitmapToProcess</span><span class="s2">)</span>
+                <span class="s2">} </span><span class="s0">else </span><span class="s2">{</span>
+                    <span class="s1">Toast</span><span class="s2">.</span><span class="s1">makeText</span><span class="s2">(</span><span class="s0">this</span><span class="s2">, </span><span class="s5">&quot;OpenCV 还没准备好&quot;</span><span class="s2">, </span><span class="s1">Toast</span><span class="s2">.</span><span class="s1">LENGTH_SHORT</span><span class="s2">).</span><span class="s1">show</span><span class="s2">()</span>
+                <span class="s2">}</span>
+            <span class="s2">} </span><span class="s0">else </span><span class="s2">{</span>
+                <span class="s1">Toast</span><span class="s2">.</span><span class="s1">makeText</span><span class="s2">(</span><span class="s0">this</span><span class="s2">, </span><span class="s5">&quot;请先选择一张细胞图片&quot;</span><span class="s2">, </span><span class="s1">Toast</span><span class="s2">.</span><span class="s1">LENGTH_SHORT</span><span class="s2">).</span><span class="s1">show</span><span class="s2">()</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 按钮3：【新增功能】显示重叠部分</span>
+
+        <span class="s3">// 在 onCreate 里面，btnShowOverlap.setOnClickListener 下面添加：</span>
+        <span class="s3">// 修改 onCreate 里的 setOnTouchListener</span>
+        <span class="s1">imageView</span><span class="s2">.</span><span class="s1">setOnTouchListener </span><span class="s2">{ </span><span class="s1">v</span><span class="s2">, </span><span class="s1">event </span><span class="s2">-&gt;</span>
+            <span class="s0">if </span><span class="s2">(</span><span class="s1">event</span><span class="s2">.</span><span class="s1">action </span><span class="s2">== </span><span class="s1">MotionEvent</span><span class="s2">.</span><span class="s1">ACTION_DOWN</span><span class="s2">) {</span>
+                <span class="s1">v</span><span class="s2">.</span><span class="s1">performClick</span><span class="s2">()</span>
+                <span class="s0">val </span><span class="s1">labels </span><span class="s2">= </span><span class="s1">lastFinalLabels ?: </span><span class="s0">return</span><span class="s1">@setOnTouchListener </span><span class="s0">false</span>
+
+                <span class="s3">// 1. 获取准确的图像矩阵映射（排除缩放和黑边干扰）</span>
+                <span class="s0">val </span><span class="s1">matrix </span><span class="s2">= </span><span class="s1">FloatArray</span><span class="s2">(</span><span class="s4">9</span><span class="s2">)</span>
+                <span class="s1">imageView</span><span class="s2">.</span><span class="s1">imageMatrix</span><span class="s2">.</span><span class="s1">getValues</span><span class="s2">(</span><span class="s1">matrix</span><span class="s2">)</span>
+                <span class="s0">val </span><span class="s1">transX </span><span class="s2">= </span><span class="s1">matrix</span><span class="s2">[</span><span class="s1">Matrix</span><span class="s2">.</span><span class="s1">MTRANS_X</span><span class="s2">]</span>
+                <span class="s0">val </span><span class="s1">transY </span><span class="s2">= </span><span class="s1">matrix</span><span class="s2">[</span><span class="s1">Matrix</span><span class="s2">.</span><span class="s1">MTRANS_Y</span><span class="s2">]</span>
+                <span class="s0">val </span><span class="s1">scaleX </span><span class="s2">= </span><span class="s1">matrix</span><span class="s2">[</span><span class="s1">Matrix</span><span class="s2">.</span><span class="s1">MSCALE_X</span><span class="s2">]</span>
+                <span class="s0">val </span><span class="s1">scaleY </span><span class="s2">= </span><span class="s1">matrix</span><span class="s2">[</span><span class="s1">Matrix</span><span class="s2">.</span><span class="s1">MSCALE_Y</span><span class="s2">]</span>
+
+                <span class="s3">// 2. 计算相对于图片原始像素的坐标</span>
+                <span class="s0">val </span><span class="s1">imgX </span><span class="s2">= ((</span><span class="s1">event</span><span class="s2">.</span><span class="s1">x </span><span class="s2">- </span><span class="s1">transX</span><span class="s2">) / </span><span class="s1">scaleX </span><span class="s2">* (</span><span class="s4">256.0 </span><span class="s2">/ </span><span class="s1">imageView</span><span class="s2">.</span><span class="s1">drawable</span><span class="s2">.</span><span class="s1">intrinsicWidth</span><span class="s2">)).</span><span class="s1">toInt</span><span class="s2">()</span>
+                <span class="s0">val </span><span class="s1">imgY </span><span class="s2">= ((</span><span class="s1">event</span><span class="s2">.</span><span class="s1">y </span><span class="s2">- </span><span class="s1">transY</span><span class="s2">) / </span><span class="s1">scaleY </span><span class="s2">* (</span><span class="s4">256.0 </span><span class="s2">/ </span><span class="s1">imageView</span><span class="s2">.</span><span class="s1">drawable</span><span class="s2">.</span><span class="s1">intrinsicHeight</span><span class="s2">)).</span><span class="s1">toInt</span><span class="s2">()</span>
+
+                <span class="s0">if </span><span class="s2">(</span><span class="s1">imgX </span><span class="s0">in </span><span class="s4">0</span><span class="s2">..</span><span class="s4">255 </span><span class="s2">&amp;&amp; </span><span class="s1">imgY </span><span class="s0">in </span><span class="s4">0</span><span class="s2">..</span><span class="s4">255</span><span class="s2">) {</span>
+                    <span class="s0">var </span><span class="s1">labelId </span><span class="s2">= </span><span class="s1">labels</span><span class="s2">[</span><span class="s1">imgY </span><span class="s2">* </span><span class="s4">256 </span><span class="s2">+ </span><span class="s1">imgX</span><span class="s2">]</span>
+
+                    <span class="s3">// 3. 【核心优化】如果点空了，搜索周围 5x5 区域寻找最近的细胞</span>
+                    <span class="s0">if </span><span class="s2">(</span><span class="s1">labelId </span><span class="s2">== </span><span class="s4">0</span><span class="s2">) {</span>
+                        <span class="s1">labelId </span><span class="s2">= </span><span class="s1">findNearestLabel</span><span class="s2">(</span><span class="s1">labels</span><span class="s2">, </span><span class="s1">imgX</span><span class="s2">, </span><span class="s1">imgY</span><span class="s2">, </span><span class="s4">256</span><span class="s2">, </span><span class="s4">256</span><span class="s2">)</span>
+                    <span class="s2">}</span>
+
+                    <span class="s0">if </span><span class="s2">(</span><span class="s1">labelId </span><span class="s2">&gt; </span><span class="s4">0</span><span class="s2">) {</span>
+                        <span class="s1">calculateDetailedMetrics</span><span class="s2">(</span><span class="s1">labelId</span><span class="s2">)</span>
+                    <span class="s2">} </span><span class="s0">else </span><span class="s2">{</span>
+                        <span class="s1">lastColorMask?</span><span class="s2">.</span><span class="s1">let </span><span class="s2">{ </span><span class="s1">imageView</span><span class="s2">.</span><span class="s1">setImageBitmap</span><span class="s2">(</span><span class="s1">it</span><span class="s2">) }</span>
+                        <span class="s1">findViewById</span><span class="s2">&lt;</span><span class="s1">TextView</span><span class="s2">&gt;(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">tvCellDetail</span><span class="s2">)</span><span class="s1">?</span><span class="s2">.</span><span class="s1">text </span><span class="s2">= </span><span class="s5">&quot;选中信息: 无&quot;</span>
+                    <span class="s2">}</span>
+                <span class="s2">}</span>
+            <span class="s2">}</span>
+            <span class="s0">true</span>
+        <span class="s2">}</span>
+    <span class="s2">}</span>
+    <span class="s1">private </span><span class="s0">fun </span><span class="s1">findNearestLabel</span><span class="s2">(</span><span class="s1">labels: IntArray</span><span class="s2">, </span><span class="s1">x: Int</span><span class="s2">, </span><span class="s1">y: Int</span><span class="s2">, </span><span class="s1">w: Int</span><span class="s2">, </span><span class="s1">h: Int</span><span class="s2">)</span><span class="s1">: Int </span><span class="s2">{</span>
+        <span class="s0">val </span><span class="s1">radius </span><span class="s2">= </span><span class="s4">3 </span><span class="s3">// 搜索半径，半径越大越灵敏</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">r </span><span class="s0">in </span><span class="s4">1</span><span class="s2">..</span><span class="s1">radius</span><span class="s2">) {</span>
+            <span class="s0">for </span><span class="s2">(</span><span class="s1">dy </span><span class="s0">in </span><span class="s2">-</span><span class="s1">r</span><span class="s2">..</span><span class="s1">r</span><span class="s2">) {</span>
+                <span class="s0">for </span><span class="s2">(</span><span class="s1">dx </span><span class="s0">in </span><span class="s2">-</span><span class="s1">r</span><span class="s2">..</span><span class="s1">r</span><span class="s2">) {</span>
+                    <span class="s0">val </span><span class="s1">ny </span><span class="s2">= (</span><span class="s1">y </span><span class="s2">+ </span><span class="s1">dy</span><span class="s2">).</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">h </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+                    <span class="s0">val </span><span class="s1">nx </span><span class="s2">= (</span><span class="s1">x </span><span class="s2">+ </span><span class="s1">dx</span><span class="s2">).</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">w </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+                    <span class="s0">val </span><span class="s1">id </span><span class="s2">= </span><span class="s1">labels</span><span class="s2">[</span><span class="s1">ny </span><span class="s2">* </span><span class="s1">w </span><span class="s2">+ </span><span class="s1">nx</span><span class="s2">]</span>
+                    <span class="s0">if </span><span class="s2">(</span><span class="s1">id </span><span class="s2">&gt; </span><span class="s4">0</span><span class="s2">) </span><span class="s0">return </span><span class="s1">id</span>
+                <span class="s2">}</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+        <span class="s0">return </span><span class="s4">0</span>
+    <span class="s2">}</span>
+    <span class="s1">private </span><span class="s0">fun </span><span class="s1">runInference</span><span class="s2">(</span><span class="s1">bitmap: Bitmap</span><span class="s2">) {</span>
+        <span class="s0">try </span><span class="s2">{</span>
+            <span class="s1">Toast</span><span class="s2">.</span><span class="s1">makeText</span><span class="s2">(</span><span class="s0">this</span><span class="s2">, </span><span class="s5">&quot;AI 推理中，请稍后...&quot;</span><span class="s2">, </span><span class="s1">Toast</span><span class="s2">.</span><span class="s1">LENGTH_SHORT</span><span class="s2">).</span><span class="s1">show</span><span class="s2">()</span>
+            <span class="s0">val </span><span class="s1">maskData </span><span class="s2">= </span><span class="s1">cellpose</span><span class="s2">.</span><span class="s1">predict</span><span class="s2">(</span><span class="s1">bitmap</span><span class="s2">)</span>
+
+            <span class="s3">// 关键：保存 maskData 供后续重叠检测使用</span>
+            <span class="s0">this</span><span class="s2">.</span><span class="s1">lastMaskData </span><span class="s2">= </span><span class="s1">maskData</span>
+
+            <span class="s3">// 注意：为了后续方便，我们需要让 processWithCellposeFullLogic 返回 labels 和 colors</span>
+            <span class="s3">// 这里假设你已经按照之前的建议修改了该函数，或者它内部会更新成员变量</span>
+            <span class="s0">val </span><span class="s1">colorResult </span><span class="s2">= </span><span class="s1">processWithCellposeFullLogic</span><span class="s2">(</span><span class="s1">maskData</span><span class="s2">)</span>
+
+            <span class="s1">imageView</span><span class="s2">.</span><span class="s1">setImageBitmap</span><span class="s2">(</span><span class="s1">colorResult</span><span class="s2">)</span>
+            <span class="s1">Toast</span><span class="s2">.</span><span class="s1">makeText</span><span class="s2">(</span><span class="s0">this</span><span class="s2">, </span><span class="s5">&quot;分割完成！&quot;</span><span class="s2">, </span><span class="s1">Toast</span><span class="s2">.</span><span class="s1">LENGTH_SHORT</span><span class="s2">).</span><span class="s1">show</span><span class="s2">()</span>
+        <span class="s2">} </span><span class="s1">catch </span><span class="s2">(</span><span class="s1">e: Exception</span><span class="s2">) {</span>
+            <span class="s1">Toast</span><span class="s2">.</span><span class="s1">makeText</span><span class="s2">(</span><span class="s0">this</span><span class="s2">, </span><span class="s5">&quot;推理失败: </span><span class="s0">${</span><span class="s1">e</span><span class="s2">.</span><span class="s1">message</span><span class="s0">}</span><span class="s5">&quot;</span><span class="s2">, </span><span class="s1">Toast</span><span class="s2">.</span><span class="s1">LENGTH_SHORT</span><span class="s2">).</span><span class="s1">show</span><span class="s2">()</span>
+        <span class="s2">}</span>
+    <span class="s2">}</span>
+    <span class="s1">private </span><span class="s0">fun </span><span class="s1">processWithCellposeFullLogic</span><span class="s2">(</span><span class="s1">threeChannelData: FloatArray</span><span class="s2">)</span><span class="s1">: Bitmap </span><span class="s2">{</span>
+        <span class="s0">val </span><span class="s1">h </span><span class="s2">= </span><span class="s4">256</span><span class="s2">; </span><span class="s0">val </span><span class="s1">w </span><span class="s2">= </span><span class="s4">256</span><span class="s2">; </span><span class="s0">val </span><span class="s1">size </span><span class="s2">= </span><span class="s1">h </span><span class="s2">* </span><span class="s1">w</span>
+
+        <span class="s3">// 数据通道拆分 (dy, dx, probability)</span>
+        <span class="s0">val </span><span class="s1">dy </span><span class="s2">= </span><span class="s1">FloatArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s0">val </span><span class="s1">dx </span><span class="s2">= </span><span class="s1">FloatArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s0">val </span><span class="s1">prob </span><span class="s2">= </span><span class="s1">FloatArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s1">System</span><span class="s2">.</span><span class="s1">arraycopy</span><span class="s2">(</span><span class="s1">threeChannelData</span><span class="s2">, </span><span class="s4">0 </span><span class="s2">* </span><span class="s1">size</span><span class="s2">, </span><span class="s1">dy</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s1">System</span><span class="s2">.</span><span class="s1">arraycopy</span><span class="s2">(</span><span class="s1">threeChannelData</span><span class="s2">, </span><span class="s4">1 </span><span class="s2">* </span><span class="s1">size</span><span class="s2">, </span><span class="s1">dx</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s1">System</span><span class="s2">.</span><span class="s1">arraycopy</span><span class="s2">(</span><span class="s1">threeChannelData</span><span class="s2">, </span><span class="s4">2 </span><span class="s2">* </span><span class="s1">size</span><span class="s2">, </span><span class="s1">prob</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">size</span><span class="s2">)</span>
+
+        <span class="s3">// 1. 梯度场归一化：将向量长度统一，保证追踪步长一致</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until size</span><span class="s2">) {</span>
+            <span class="s0">val </span><span class="s1">mag </span><span class="s2">= </span><span class="s1">Math</span><span class="s2">.</span><span class="s1">sqrt</span><span class="s2">((</span><span class="s1">dx</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] * </span><span class="s1">dx</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] + </span><span class="s1">dy</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] * </span><span class="s1">dy</span><span class="s2">[</span><span class="s1">i</span><span class="s2">]).</span><span class="s1">toDouble</span><span class="s2">()).</span><span class="s1">toFloat</span><span class="s2">()</span>
+            <span class="s0">if </span><span class="s2">(</span><span class="s1">mag </span><span class="s2">&gt; </span><span class="s4">1e-4f</span><span class="s2">) {</span>
+                <span class="s1">dx</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] /= </span><span class="s1">mag</span>
+                <span class="s1">dy</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] /= </span><span class="s1">mag</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 2. 欧拉积分 (Euler Integration)：让像素沿着梯度向细胞中心汇聚</span>
+        <span class="s0">val </span><span class="s1">iters </span><span class="s2">= </span><span class="s4">60</span>
+        <span class="s0">val </span><span class="s1">step </span><span class="s2">= </span><span class="s4">0.5f</span>
+        <span class="s0">val </span><span class="s1">currentX </span><span class="s2">= </span><span class="s1">FloatArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">) { (</span><span class="s1">it </span><span class="s2">% </span><span class="s1">w</span><span class="s2">).</span><span class="s1">toFloat</span><span class="s2">() }</span>
+        <span class="s0">val </span><span class="s1">currentY </span><span class="s2">= </span><span class="s1">FloatArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">) { (</span><span class="s1">it </span><span class="s2">/ </span><span class="s1">w</span><span class="s2">).</span><span class="s1">toFloat</span><span class="s2">() }</span>
+
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">n </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until iters</span><span class="s2">) {</span>
+            <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until size</span><span class="s2">) {</span>
+                <span class="s0">if </span><span class="s2">(</span><span class="s1">prob</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] &gt; </span><span class="s4">0.3f</span><span class="s2">) {</span>
+                    <span class="s0">val </span><span class="s1">iy </span><span class="s2">= </span><span class="s1">currentY</span><span class="s2">[</span><span class="s1">i</span><span class="s2">].</span><span class="s1">toInt</span><span class="s2">().</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">h </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+                    <span class="s0">val </span><span class="s1">ix </span><span class="s2">= </span><span class="s1">currentX</span><span class="s2">[</span><span class="s1">i</span><span class="s2">].</span><span class="s1">toInt</span><span class="s2">().</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">w </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+                    <span class="s1">currentY</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] += </span><span class="s1">dy</span><span class="s2">[</span><span class="s1">iy </span><span class="s2">* </span><span class="s1">w </span><span class="s2">+ </span><span class="s1">ix</span><span class="s2">] * </span><span class="s1">step</span>
+                    <span class="s1">currentX</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] += </span><span class="s1">dx</span><span class="s2">[</span><span class="s1">iy </span><span class="s2">* </span><span class="s1">w </span><span class="s2">+ </span><span class="s1">ix</span><span class="s2">] * </span><span class="s1">step</span>
+                <span class="s2">}</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 3. 计算收敛热力图 (Heatmap)：寻找汇聚点作为种子</span>
+        <span class="s0">val </span><span class="s1">heatmap </span><span class="s2">= </span><span class="s1">IntArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s0">var </span><span class="s1">maxHeat </span><span class="s2">= </span><span class="s4">0</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until size</span><span class="s2">) {</span>
+            <span class="s0">if </span><span class="s2">(</span><span class="s1">prob</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] &gt; </span><span class="s4">0.5f</span><span class="s2">) {</span>
+                <span class="s0">val </span><span class="s1">fy </span><span class="s2">= </span><span class="s1">currentY</span><span class="s2">[</span><span class="s1">i</span><span class="s2">].</span><span class="s1">toInt</span><span class="s2">().</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">h </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+                <span class="s0">val </span><span class="s1">fx </span><span class="s2">= </span><span class="s1">currentX</span><span class="s2">[</span><span class="s1">i</span><span class="s2">].</span><span class="s1">toInt</span><span class="s2">().</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">w </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+                <span class="s1">heatmap</span><span class="s2">[</span><span class="s1">fy </span><span class="s2">* </span><span class="s1">w </span><span class="s2">+ </span><span class="s1">fx</span><span class="s2">]++</span>
+                <span class="s0">if </span><span class="s2">(</span><span class="s1">heatmap</span><span class="s2">[</span><span class="s1">fy </span><span class="s2">* </span><span class="s1">w </span><span class="s2">+ </span><span class="s1">fx</span><span class="s2">] &gt; </span><span class="s1">maxHeat</span><span class="s2">) </span><span class="s1">maxHeat </span><span class="s2">= </span><span class="s1">heatmap</span><span class="s2">[</span><span class="s1">fy </span><span class="s2">* </span><span class="s1">w </span><span class="s2">+ </span><span class="s1">fx</span><span class="s2">]</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 动态计算种子提取阈值</span>
+        <span class="s0">val </span><span class="s1">dynamicThreshold </span><span class="s2">= (</span><span class="s1">maxHeat </span><span class="s2">* </span><span class="s4">0.3</span><span class="s2">).</span><span class="s1">toInt</span><span class="s2">().</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">2</span><span class="s2">, </span><span class="s4">10</span><span class="s2">)</span>
+
+        <span class="s0">val </span><span class="s1">seedMat </span><span class="s2">= </span><span class="s1">Mat</span><span class="s2">(</span><span class="s1">h</span><span class="s2">, </span><span class="s1">w</span><span class="s2">, </span><span class="s1">CvType</span><span class="s2">.</span><span class="s1">CV_8UC1</span><span class="s2">)</span>
+        <span class="s0">val </span><span class="s1">seedData </span><span class="s2">= </span><span class="s1">ByteArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until size</span><span class="s2">) {</span>
+            <span class="s1">seedData</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] = </span><span class="s0">if </span><span class="s2">(</span><span class="s1">heatmap</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] &gt;= </span><span class="s1">dynamicThreshold</span><span class="s2">) </span><span class="s4">255</span><span class="s2">.</span><span class="s1">toByte</span><span class="s2">() </span><span class="s0">else </span><span class="s4">0</span><span class="s2">.</span><span class="s1">toByte</span><span class="s2">()</span>
+        <span class="s2">}</span>
+        <span class="s1">seedMat</span><span class="s2">.</span><span class="s1">put</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">seedData</span><span class="s2">)</span>
+
+        <span class="s3">// 4. 连通域分析：给每个独立的细胞种子分配 ID</span>
+        <span class="s0">val </span><span class="s1">labelsMat </span><span class="s2">= </span><span class="s1">Mat</span><span class="s2">()</span>
+        <span class="s0">val </span><span class="s1">numLabels </span><span class="s2">= </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">connectedComponents</span><span class="s2">(</span><span class="s1">seedMat</span><span class="s2">, </span><span class="s1">labelsMat</span><span class="s2">)</span>
+        <span class="s0">val </span><span class="s1">seedLabels </span><span class="s2">= </span><span class="s1">IntArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s1">labelsMat</span><span class="s2">.</span><span class="s1">get</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">seedLabels</span><span class="s2">)</span>
+
+        <span class="s3">// 5. 初始标签映射：将原本位置的像素映射到它们汇聚后的种子 ID</span>
+        <span class="s0">val </span><span class="s1">tempLabels </span><span class="s2">= </span><span class="s1">IntArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until size</span><span class="s2">) {</span>
+            <span class="s0">val </span><span class="s1">fy </span><span class="s2">= </span><span class="s1">currentY</span><span class="s2">[</span><span class="s1">i</span><span class="s2">].</span><span class="s1">toInt</span><span class="s2">().</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">h </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+            <span class="s0">val </span><span class="s1">fx </span><span class="s2">= </span><span class="s1">currentX</span><span class="s2">[</span><span class="s1">i</span><span class="s2">].</span><span class="s1">toInt</span><span class="s2">().</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">w </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+            <span class="s1">tempLabels</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] = </span><span class="s1">seedLabels</span><span class="s2">[</span><span class="s1">fy </span><span class="s2">* </span><span class="s1">w </span><span class="s2">+ </span><span class="s1">fx</span><span class="s2">]</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 6. 扩散填充 (Dilation Fill)：修复边缘未覆盖到的像素</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">iter </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until </span><span class="s4">5</span><span class="s2">) {</span>
+            <span class="s0">var </span><span class="s1">changed </span><span class="s2">= </span><span class="s0">false</span>
+            <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until size</span><span class="s2">) {</span>
+                <span class="s0">if </span><span class="s2">(</span><span class="s1">prob</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] &gt; </span><span class="s4">0.2f </span><span class="s2">&amp;&amp; </span><span class="s1">tempLabels</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] == </span><span class="s4">0</span><span class="s2">) {</span>
+                    <span class="s0">val </span><span class="s1">y </span><span class="s2">= </span><span class="s1">i </span><span class="s2">/ </span><span class="s1">w</span><span class="s2">; </span><span class="s0">val </span><span class="s1">x </span><span class="s2">= </span><span class="s1">i </span><span class="s2">% </span><span class="s1">w</span>
+                    <span class="s1">search@</span><span class="s0">for </span><span class="s2">(</span><span class="s1">oy </span><span class="s0">in </span><span class="s2">-</span><span class="s4">1</span><span class="s2">..</span><span class="s4">1</span><span class="s2">) {</span>
+                        <span class="s0">for </span><span class="s2">(</span><span class="s1">ox </span><span class="s0">in </span><span class="s2">-</span><span class="s4">1</span><span class="s2">..</span><span class="s4">1</span><span class="s2">) {</span>
+                            <span class="s0">val </span><span class="s1">ny </span><span class="s2">= (</span><span class="s1">y </span><span class="s2">+ </span><span class="s1">oy</span><span class="s2">).</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">h </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+                            <span class="s0">val </span><span class="s1">nx </span><span class="s2">= (</span><span class="s1">x </span><span class="s2">+ </span><span class="s1">ox</span><span class="s2">).</span><span class="s1">coerceIn</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s1">w </span><span class="s2">- </span><span class="s4">1</span><span class="s2">)</span>
+                            <span class="s0">val </span><span class="s1">lid </span><span class="s2">= </span><span class="s1">tempLabels</span><span class="s2">[</span><span class="s1">ny </span><span class="s2">* </span><span class="s1">w </span><span class="s2">+ </span><span class="s1">nx</span><span class="s2">]</span>
+                            <span class="s0">if </span><span class="s2">(</span><span class="s1">lid </span><span class="s2">&gt; </span><span class="s4">0</span><span class="s2">) {</span>
+                                <span class="s1">tempLabels</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] = </span><span class="s1">lid</span>
+                                <span class="s1">changed </span><span class="s2">= </span><span class="s0">true</span>
+                                <span class="s0">break</span><span class="s1">@search</span>
+                            <span class="s2">}</span>
+                        <span class="s2">}</span>
+                    <span class="s2">}</span>
+                <span class="s2">}</span>
+            <span class="s2">}</span>
+            <span class="s0">if </span><span class="s2">(!</span><span class="s1">changed</span><span class="s2">) </span><span class="s0">break</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 7. 全局统计计算</span>
+        <span class="s0">val </span><span class="s1">totalCells </span><span class="s2">= </span><span class="s1">numLabels </span><span class="s2">- </span><span class="s4">1</span>
+        <span class="s0">var </span><span class="s1">totalPixels </span><span class="s2">= </span><span class="s4">0</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">lid </span><span class="s0">in </span><span class="s1">tempLabels</span><span class="s2">) { </span><span class="s0">if </span><span class="s2">(</span><span class="s1">lid </span><span class="s2">&gt; </span><span class="s4">0</span><span class="s2">) </span><span class="s1">totalPixels</span><span class="s2">++ }</span>
+        <span class="s0">val </span><span class="s1">avgArea </span><span class="s2">= </span><span class="s0">if </span><span class="s2">(</span><span class="s1">totalCells </span><span class="s2">&gt; </span><span class="s4">0</span><span class="s2">) </span><span class="s1">totalPixels</span><span class="s2">.</span><span class="s1">toDouble</span><span class="s2">() / </span><span class="s1">totalCells </span><span class="s0">else </span><span class="s4">0.0</span>
+
+        <span class="s3">// 更新界面顶部的统计文字</span>
+        <span class="s1">runOnUiThread </span><span class="s2">{</span>
+            <span class="s1">findViewById</span><span class="s2">&lt;</span><span class="s1">TextView</span><span class="s2">&gt;(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">tvTotalCount</span><span class="s2">)</span><span class="s1">?</span><span class="s2">.</span><span class="s1">text </span><span class="s2">= </span><span class="s5">&quot;总数: </span><span class="s0">$</span><span class="s1">totalCells</span><span class="s5">&quot;</span>
+            <span class="s1">findViewById</span><span class="s2">&lt;</span><span class="s1">TextView</span><span class="s2">&gt;(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">tvAvgArea</span><span class="s2">)</span><span class="s1">?</span><span class="s2">.</span><span class="s1">text </span><span class="s2">= </span><span class="s5">&quot;均面积: </span><span class="s0">${</span><span class="s1">String</span><span class="s2">.</span><span class="s1">format</span><span class="s2">(</span><span class="s5">&quot;%.1f&quot;</span><span class="s2">, </span><span class="s1">avgArea</span><span class="s2">)</span><span class="s0">} </span><span class="s5">px&quot;</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 8. 渲染彩色分割结果图</span>
+        <span class="s0">val </span><span class="s1">labelColors </span><span class="s2">= </span><span class="s1">IntArray</span><span class="s2">(</span><span class="s1">numLabels</span><span class="s2">)</span>
+        <span class="s1">labelColors</span><span class="s2">[</span><span class="s4">0</span><span class="s2">] = </span><span class="s1">Color</span><span class="s2">.</span><span class="s1">BLACK </span><span class="s3">// 背景黑色</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s4">1 </span><span class="s1">until numLabels</span><span class="s2">) {</span>
+            <span class="s3">// 生成高对比度随机色</span>
+            <span class="s1">labelColors</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] = </span><span class="s1">Color</span><span class="s2">.</span><span class="s1">rgb</span><span class="s2">((</span><span class="s4">100</span><span class="s2">..</span><span class="s4">255</span><span class="s2">).</span><span class="s1">random</span><span class="s2">(), (</span><span class="s4">100</span><span class="s2">..</span><span class="s4">255</span><span class="s2">).</span><span class="s1">random</span><span class="s2">(), (</span><span class="s4">100</span><span class="s2">..</span><span class="s4">255</span><span class="s2">).</span><span class="s1">random</span><span class="s2">())</span>
+        <span class="s2">}</span>
+
+        <span class="s0">val </span><span class="s1">finalPixels </span><span class="s2">= </span><span class="s1">IntArray</span><span class="s2">(</span><span class="s1">size</span><span class="s2">)</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s4">0 </span><span class="s1">until size</span><span class="s2">) {</span>
+            <span class="s0">val </span><span class="s1">lid </span><span class="s2">= </span><span class="s1">tempLabels</span><span class="s2">[</span><span class="s1">i</span><span class="s2">]</span>
+            <span class="s1">finalPixels</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] = </span><span class="s0">if </span><span class="s2">(</span><span class="s1">lid </span><span class="s2">&gt; </span><span class="s4">0</span><span class="s2">) </span><span class="s1">labelColors</span><span class="s2">[</span><span class="s1">lid</span><span class="s2">] </span><span class="s0">else </span><span class="s1">Color</span><span class="s2">.</span><span class="s1">BLACK</span>
+        <span class="s2">}</span>
+
+        <span class="s0">val </span><span class="s1">colorBmp </span><span class="s2">= </span><span class="s1">Bitmap</span><span class="s2">.</span><span class="s1">createBitmap</span><span class="s2">(</span><span class="s1">w</span><span class="s2">, </span><span class="s1">h</span><span class="s2">, </span><span class="s1">Bitmap</span><span class="s2">.</span><span class="s1">Config</span><span class="s2">.</span><span class="s1">ARGB_8888</span><span class="s2">)</span>
+        <span class="s1">colorBmp</span><span class="s2">.</span><span class="s1">setPixels</span><span class="s2">(</span><span class="s1">finalPixels</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">w</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">w</span><span class="s2">, </span><span class="s1">h</span><span class="s2">)</span>
+
+        <span class="s3">// 9. 数据持久化：保存至全局变量，供点击事件和重叠检测使用</span>
+        <span class="s0">this</span><span class="s2">.</span><span class="s1">lastFinalLabels </span><span class="s2">= </span><span class="s1">tempLabels      </span><span class="s3">// 扩散后的完整标签</span>
+        <span class="s0">this</span><span class="s2">.</span><span class="s1">lastNumLabels </span><span class="s2">= </span><span class="s1">numLabels        </span><span class="s3">// 细胞总数</span>
+        <span class="s0">this</span><span class="s2">.</span><span class="s1">lastLabelColors </span><span class="s2">= </span><span class="s1">labelColors    </span><span class="s3">// 颜色表</span>
+        <span class="s3">// 如果有 baseColorBitmap 全局变量，用于点击后恢复</span>
+        <span class="s3">// this.baseColorBitmap = colorBmp</span>
+
+        <span class="s3">// 10. 内存释放</span>
+        <span class="s1">seedMat</span><span class="s2">.</span><span class="s1">release</span><span class="s2">()</span>
+        <span class="s1">labelsMat</span><span class="s2">.</span><span class="s1">release</span><span class="s2">()</span>
+        <span class="s0">this</span><span class="s2">.</span><span class="s1">lastColorMask </span><span class="s2">= </span><span class="s1">colorBmp</span>
+
+        <span class="s0">return </span><span class="s1">colorBmp</span>
+    <span class="s2">}</span>
+
+
+    <span class="s3">// 简单的颜色混合辅助函数</span>
+
+    <span class="s1">private </span><span class="s0">fun </span><span class="s1">calculateDetailedMetrics</span><span class="s2">(</span><span class="s1">targetId: Int</span><span class="s2">) {</span>
+        <span class="s0">val </span><span class="s1">labels </span><span class="s2">= </span><span class="s1">lastFinalLabels ?: </span><span class="s0">return</span>
+        <span class="s0">val </span><span class="s1">w </span><span class="s2">= </span><span class="s4">256</span><span class="s2">; </span><span class="s0">val </span><span class="s1">h </span><span class="s2">= </span><span class="s4">256</span>
+
+        <span class="s3">// =========================================================</span>
+        <span class="s3">// 环节 A：UI 高亮渲染 (在原图 256x256 空间进行)</span>
+        <span class="s3">// =========================================================</span>
+
+        <span class="s0">val </span><span class="s1">highlightBmp </span><span class="s2">= </span><span class="s1">Bitmap</span><span class="s2">.</span><span class="s1">createBitmap</span><span class="s2">(</span><span class="s1">w</span><span class="s2">, </span><span class="s1">h</span><span class="s2">, </span><span class="s1">Bitmap</span><span class="s2">.</span><span class="s1">Config</span><span class="s2">.</span><span class="s1">ARGB_8888</span><span class="s2">)</span>
+        <span class="s0">val </span><span class="s1">pixels </span><span class="s2">= </span><span class="s1">IntArray</span><span class="s2">(</span><span class="s1">w </span><span class="s2">* </span><span class="s1">h</span><span class="s2">)</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s1">labels</span><span class="s2">.</span><span class="s1">indices</span><span class="s2">) {</span>
+            <span class="s0">val </span><span class="s1">lid </span><span class="s2">= </span><span class="s1">labels</span><span class="s2">[</span><span class="s1">i</span><span class="s2">]</span>
+            <span class="s1">pixels</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] = </span><span class="s0">when </span><span class="s2">{</span>
+                <span class="s1">lid </span><span class="s2">== </span><span class="s1">targetId </span><span class="s2">-&gt; </span><span class="s1">Color</span><span class="s2">.</span><span class="s1">RED </span><span class="s3">// 选中变红</span>
+                <span class="s1">lid </span><span class="s2">&gt; </span><span class="s4">0 </span><span class="s2">-&gt; </span><span class="s1">Color</span><span class="s2">.</span><span class="s1">argb</span><span class="s2">(</span><span class="s4">40</span><span class="s2">, </span><span class="s4">50</span><span class="s2">, </span><span class="s4">50</span><span class="s2">, </span><span class="s4">50</span><span class="s2">) </span><span class="s3">// 周围变极暗</span>
+                <span class="s0">else </span><span class="s2">-&gt; </span><span class="s1">Color</span><span class="s2">.</span><span class="s1">BLACK</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+        <span class="s1">highlightBmp</span><span class="s2">.</span><span class="s1">setPixels</span><span class="s2">(</span><span class="s1">pixels</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">w</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">w</span><span class="s2">, </span><span class="s1">h</span><span class="s2">)</span>
+
+        <span class="s3">// 更新 ImageView，让用户先看到反馈</span>
+        <span class="s1">runOnUiThread </span><span class="s2">{</span>
+            <span class="s1">imageView</span><span class="s2">.</span><span class="s1">setImageBitmap</span><span class="s2">(</span><span class="s1">highlightBmp</span><span class="s2">)</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// =========================================================</span>
+        <span class="s3">// 环节 B：高精度几何计算 (插值放大到 1024x1024 进行)</span>
+        <span class="s3">// =========================================================</span>
+
+        <span class="s3">// 1. 提取单细胞掩码</span>
+        <span class="s0">val </span><span class="s1">cellMask </span><span class="s2">= </span><span class="s1">Mat</span><span class="s2">.</span><span class="s1">zeros</span><span class="s2">(</span><span class="s1">Size</span><span class="s2">(</span><span class="s1">w</span><span class="s2">.</span><span class="s1">toDouble</span><span class="s2">(), </span><span class="s1">h</span><span class="s2">.</span><span class="s1">toDouble</span><span class="s2">()), </span><span class="s1">CvType</span><span class="s2">.</span><span class="s1">CV_8UC1</span><span class="s2">)</span>
+        <span class="s0">val </span><span class="s1">maskData </span><span class="s2">= </span><span class="s1">ByteArray</span><span class="s2">(</span><span class="s1">w </span><span class="s2">* </span><span class="s1">h</span><span class="s2">)</span>
+        <span class="s0">for </span><span class="s2">(</span><span class="s1">i </span><span class="s0">in </span><span class="s1">labels</span><span class="s2">.</span><span class="s1">indices</span><span class="s2">) {</span>
+            <span class="s0">if </span><span class="s2">(</span><span class="s1">labels</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] == </span><span class="s1">targetId</span><span class="s2">) </span><span class="s1">maskData</span><span class="s2">[</span><span class="s1">i</span><span class="s2">] = </span><span class="s4">255</span><span class="s2">.</span><span class="s1">toByte</span><span class="s2">()</span>
+        <span class="s2">}</span>
+        <span class="s1">cellMask</span><span class="s2">.</span><span class="s1">put</span><span class="s2">(</span><span class="s4">0</span><span class="s2">, </span><span class="s4">0</span><span class="s2">, </span><span class="s1">maskData</span><span class="s2">)</span>
+
+        <span class="s3">// 2. 插值放大 (放大 4 倍)</span>
+        <span class="s0">val </span><span class="s1">bigMask </span><span class="s2">= </span><span class="s1">Mat</span><span class="s2">()</span>
+        <span class="s0">val </span><span class="s1">scale </span><span class="s2">= </span><span class="s4">4.0</span>
+        <span class="s0">val </span><span class="s1">newSize </span><span class="s2">= </span><span class="s1">Size</span><span class="s2">(</span><span class="s1">w </span><span class="s2">* </span><span class="s1">scale</span><span class="s2">, </span><span class="s1">h </span><span class="s2">* </span><span class="s1">scale</span><span class="s2">)</span>
+        <span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">resize</span><span class="s2">(</span><span class="s1">cellMask</span><span class="s2">, </span><span class="s1">bigMask</span><span class="s2">, </span><span class="s1">newSize</span><span class="s2">, </span><span class="s4">0.0</span><span class="s2">, </span><span class="s4">0.0</span><span class="s2">, </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">INTER_LINEAR</span><span class="s2">)</span>
+
+        <span class="s3">// 二值化和平滑处理（模拟显微镜边缘，消除离散锯齿）</span>
+        <span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">threshold</span><span class="s2">(</span><span class="s1">bigMask</span><span class="s2">, </span><span class="s1">bigMask</span><span class="s2">, </span><span class="s4">100.0</span><span class="s2">, </span><span class="s4">255.0</span><span class="s2">, </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">THRESH_BINARY</span><span class="s2">)</span>
+        <span class="s3">// 可选：加轻微模糊让边缘更平滑</span>
+        <span class="s3">// Imgproc.GaussianBlur(bigMask, bigMask, Size(3.0, 3.0), 0.0)</span>
+        <span class="s3">// Imgproc.threshold(bigMask, bigMask, 127.0, 255.0, Imgproc.THRESH_BINARY)</span>
+
+        <span class="s3">// 3. 提取精密轮廓</span>
+        <span class="s0">val </span><span class="s1">contours </span><span class="s2">= </span><span class="s1">mutableListOf</span><span class="s2">&lt;</span><span class="s1">MatOfPoint</span><span class="s2">&gt;()</span>
+        <span class="s0">val </span><span class="s1">hierarchy </span><span class="s2">= </span><span class="s1">Mat</span><span class="s2">()</span>
+        <span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">findContours</span><span class="s2">(</span><span class="s1">bigMask</span><span class="s2">, </span><span class="s1">contours</span><span class="s2">, </span><span class="s1">hierarchy</span><span class="s2">, </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">RETR_EXTERNAL</span><span class="s2">, </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">CHAIN_APPROX_TC89_L1</span><span class="s2">)</span>
+
+        <span class="s0">if </span><span class="s2">(</span><span class="s1">contours</span><span class="s2">.</span><span class="s1">isNotEmpty</span><span class="s2">()) {</span>
+            <span class="s3">// 取最大轮廓</span>
+            <span class="s0">val </span><span class="s1">mainContour </span><span class="s2">= </span><span class="s1">contours</span><span class="s2">.</span><span class="s1">maxByOrNull </span><span class="s2">{ </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">contourArea</span><span class="s2">(</span><span class="s1">it</span><span class="s2">) } </span><span class="s1">?: contours</span><span class="s2">[</span><span class="s4">0</span><span class="s2">]</span>
+
+            <span class="s3">// 4. 精确计算几何指标</span>
+            <span class="s0">val </span><span class="s1">area </span><span class="s2">= </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">contourArea</span><span class="s2">(</span><span class="s1">mainContour</span><span class="s2">)</span>
+            <span class="s0">val </span><span class="s1">mat2f </span><span class="s2">= </span><span class="s1">MatOfPoint2f</span><span class="s2">(*</span><span class="s1">mainContour</span><span class="s2">.</span><span class="s1">toArray</span><span class="s2">())</span>
+            <span class="s0">val </span><span class="s1">perimeter </span><span class="s2">= </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">arcLength</span><span class="s2">(</span><span class="s1">mat2f</span><span class="s2">, </span><span class="s0">true</span><span class="s2">) </span><span class="s3">// 必须闭合</span>
+
+            <span class="s3">// 计算精密凸包面积</span>
+            <span class="s0">val </span><span class="s1">hullInt </span><span class="s2">= </span><span class="s1">MatOfInt</span><span class="s2">()</span>
+            <span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">convexHull</span><span class="s2">(</span><span class="s1">mainContour</span><span class="s2">, </span><span class="s1">hullInt</span><span class="s2">)</span>
+            <span class="s0">val </span><span class="s1">hullPoints </span><span class="s2">= </span><span class="s1">hullInt</span><span class="s2">.</span><span class="s1">toList</span><span class="s2">().</span><span class="s1">map </span><span class="s2">{ </span><span class="s1">mainContour</span><span class="s2">.</span><span class="s1">toArray</span><span class="s2">()[</span><span class="s1">it</span><span class="s2">] }</span>
+            <span class="s0">val </span><span class="s1">hullMat </span><span class="s2">= </span><span class="s1">MatOfPoint</span><span class="s2">().</span><span class="s1">apply </span><span class="s2">{ </span><span class="s1">fromList</span><span class="s2">(</span><span class="s1">hullPoints</span><span class="s2">) }</span>
+            <span class="s0">val </span><span class="s1">hullArea </span><span class="s2">= </span><span class="s1">Imgproc</span><span class="s2">.</span><span class="s1">contourArea</span><span class="s2">(</span><span class="s1">hullMat</span><span class="s2">)</span>
+
+            <span class="s3">// 5. 计算精密生物指标</span>
+            <span class="s0">val </span><span class="s1">solidity </span><span class="s2">= </span><span class="s0">if </span><span class="s2">(</span><span class="s1">hullArea </span><span class="s2">&gt; </span><span class="s4">0</span><span class="s2">) </span><span class="s1">area </span><span class="s2">/ </span><span class="s1">hullArea </span><span class="s0">else </span><span class="s4">1.0</span>
+            <span class="s0">val </span><span class="s1">circularity </span><span class="s2">= </span><span class="s0">if </span><span class="s2">(</span><span class="s1">perimeter </span><span class="s2">&gt; </span><span class="s4">0</span><span class="s2">) (</span><span class="s4">4 </span><span class="s2">* </span><span class="s1">Math</span><span class="s2">.</span><span class="s1">PI </span><span class="s2">* </span><span class="s1">area</span><span class="s2">) / (</span><span class="s1">perimeter </span><span class="s2">* </span><span class="s1">perimeter</span><span class="s2">) </span><span class="s0">else </span><span class="s4">1.0</span>
+
+            <span class="s3">// =========================================================</span>
+            <span class="s3">// 环节 C：信息上屏 (更新顶部看板)</span>
+            <span class="s3">// =========================================================</span>
+
+            <span class="s1">runOnUiThread </span><span class="s2">{</span>
+                <span class="s3">// 将面积除以 scale^2 还原到原图单位，但保持 Solidity 和 Circularity 不变</span>
+                <span class="s0">val </span><span class="s1">realArea </span><span class="s2">= </span><span class="s1">area </span><span class="s2">/ (</span><span class="s1">scale </span><span class="s2">* </span><span class="s1">scale</span><span class="s2">)</span>
+
+                <span class="s3">// 格式化数据并更新 tvCellDetail</span>
+                <span class="s0">val </span><span class="s1">infoText </span><span class="s2">= </span><span class="s5">&quot;&quot;&quot;</span>
+                <span class="s5">ID:</span><span class="s0">$</span><span class="s1">targetId </span><span class="s5">| 面积:</span><span class="s0">${</span><span class="s1">realArea</span><span class="s2">.</span><span class="s1">toInt</span><span class="s2">()</span><span class="s0">}</span><span class="s5">px</span>
+                <span class="s5">凸度:</span><span class="s0">${</span><span class="s1">String</span><span class="s2">.</span><span class="s1">format</span><span class="s2">(</span><span class="s1">java</span><span class="s2">.</span><span class="s1">util</span><span class="s2">.</span><span class="s1">Locale</span><span class="s2">.</span><span class="s1">US</span><span class="s2">, </span><span class="s5">&quot;%.2f&quot;</span><span class="s2">, </span><span class="s1">Math</span><span class="s2">.</span><span class="s1">min</span><span class="s2">(</span><span class="s4">1.0</span><span class="s2">, </span><span class="s1">solidity</span><span class="s2">))</span><span class="s0">} </span><span class="s5">| </span>
+                <span class="s5">圆度:</span><span class="s0">${</span><span class="s1">String</span><span class="s2">.</span><span class="s1">format</span><span class="s2">(</span><span class="s1">java</span><span class="s2">.</span><span class="s1">util</span><span class="s2">.</span><span class="s1">Locale</span><span class="s2">.</span><span class="s1">US</span><span class="s2">, </span><span class="s5">&quot;%.2f&quot;</span><span class="s2">, </span><span class="s1">Math</span><span class="s2">.</span><span class="s1">min</span><span class="s2">(</span><span class="s4">1.0</span><span class="s2">, </span><span class="s1">circularity</span><span class="s2">))</span><span class="s0">}</span>
+            <span class="s5">&quot;&quot;&quot;</span><span class="s2">.</span><span class="s1">trimIndent</span><span class="s2">()</span>
+
+                <span class="s3">// 如果你在 XML 中使用的 ID 是之前定义的 tvCurrentCellInfo 或 tvCellDetail，请匹配</span>
+                <span class="s1">findViewById</span><span class="s2">&lt;</span><span class="s1">TextView</span><span class="s2">&gt;(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">tvCellDetail</span><span class="s2">)</span><span class="s1">?</span><span class="s2">.</span><span class="s1">text </span><span class="s2">= </span><span class="s1">infoText</span>
+            <span class="s2">}</span>
+
+            <span class="s3">// 释放内存</span>
+            <span class="s1">mat2f</span><span class="s2">.</span><span class="s1">release</span><span class="s2">(); </span><span class="s1">hullMat</span><span class="s2">.</span><span class="s1">release</span><span class="s2">()</span>
+        <span class="s2">} </span><span class="s0">else </span><span class="s2">{</span>
+            <span class="s1">runOnUiThread </span><span class="s2">{</span>
+                <span class="s1">findViewById</span><span class="s2">&lt;</span><span class="s1">TextView</span><span class="s2">&gt;(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">tvCellDetail</span><span class="s2">)</span><span class="s1">?</span><span class="s2">.</span><span class="s1">text </span><span class="s2">= </span><span class="s5">&quot;ID:</span><span class="s0">$</span><span class="s1">targetId </span><span class="s5">| 提取轮廓失败&quot;</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+
+        <span class="s3">// 释放 OpenCV 资源</span>
+        <span class="s1">cellMask</span><span class="s2">.</span><span class="s1">release</span><span class="s2">(); </span><span class="s1">bigMask</span><span class="s2">.</span><span class="s1">release</span><span class="s2">(); </span><span class="s1">hierarchy</span><span class="s2">.</span><span class="s1">release</span><span class="s2">()</span>
+    <span class="s2">}</span>
+    <span class="s1">private </span><span class="s0">fun </span><span class="s1">updateCellStatsUI</span><span class="s2">(</span><span class="s1">id: Int</span><span class="s2">, </span><span class="s1">realArea: Double</span><span class="s2">, </span><span class="s1">solidity: Double</span><span class="s2">, </span><span class="s1">circularity: Double</span><span class="s2">) {</span>
+        <span class="s1">runOnUiThread </span><span class="s2">{</span>
+            <span class="s0">val </span><span class="s1">detailStr </span><span class="s2">= </span><span class="s5">&quot;ID:</span><span class="s0">$</span><span class="s1">id </span><span class="s5">| 面积:</span><span class="s0">${</span><span class="s1">realArea</span><span class="s2">.</span><span class="s1">toInt</span><span class="s2">()</span><span class="s0">}</span><span class="s5">px</span><span class="s0">\n</span><span class="s5">&quot; </span><span class="s2">+</span>
+                    <span class="s5">&quot;凸度:</span><span class="s0">${</span><span class="s1">String</span><span class="s2">.</span><span class="s1">format</span><span class="s2">(</span><span class="s5">&quot;%.2f&quot;</span><span class="s2">, </span><span class="s1">Math</span><span class="s2">.</span><span class="s1">min</span><span class="s2">(</span><span class="s4">1.0</span><span class="s2">, </span><span class="s1">solidity</span><span class="s2">))</span><span class="s0">} </span><span class="s5">| &quot; </span><span class="s2">+</span>
+                    <span class="s5">&quot;圆度:</span><span class="s0">${</span><span class="s1">String</span><span class="s2">.</span><span class="s1">format</span><span class="s2">(</span><span class="s5">&quot;%.2f&quot;</span><span class="s2">, </span><span class="s1">Math</span><span class="s2">.</span><span class="s1">min</span><span class="s2">(</span><span class="s4">1.0</span><span class="s2">, </span><span class="s1">circularity</span><span class="s2">))</span><span class="s0">}</span><span class="s5">&quot;</span>
+            <span class="s1">findViewById</span><span class="s2">&lt;</span><span class="s1">TextView</span><span class="s2">&gt;(</span><span class="s1">R</span><span class="s2">.</span><span class="s1">id</span><span class="s2">.</span><span class="s1">tvCellDetail</span><span class="s2">).</span><span class="s1">text </span><span class="s2">= </span><span class="s1">detailStr</span>
+        <span class="s2">}</span>
+    <span class="s2">}</span>
+<span class="s2">}</span></pre>
+</body>
+</html>

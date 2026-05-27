@@ -1,0 +1,132 @@
+<html>
+<head>
+<title>CellposeNet.kt</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bcbec4;}
+.s1 { color: #cf8e6d;}
+.s2 { color: #bcbec4;}
+.s3 { color: #7a7e85;}
+.s4 { color: #6aab73;}
+.s5 { color: #2aacb8;}
+.s6 { color: #5f826b; font-style: italic;}
+</style>
+</head>
+<body bgcolor="#191a1c">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+CellposeNet.kt</font>
+</center></td></tr></table>
+<pre>    <span class="s1">package </span><span class="s0">com</span><span class="s2">.</span><span class="s0">example</span><span class="s2">.</span><span class="s0">cellposemobile</span>
+
+    <span class="s0">import android</span><span class="s2">.</span><span class="s0">content</span><span class="s2">.</span><span class="s0">Context</span>
+    <span class="s0">import android</span><span class="s2">.</span><span class="s0">graphics</span><span class="s2">.</span><span class="s0">Bitmap</span>
+    <span class="s0">import android</span><span class="s2">.</span><span class="s0">graphics</span><span class="s2">.</span><span class="s0">Color</span>
+    <span class="s0">import ai</span><span class="s2">.</span><span class="s0">onnxruntime</span><span class="s2">.</span><span class="s0">OnnxTensor</span>
+    <span class="s0">import ai</span><span class="s2">.</span><span class="s0">onnxruntime</span><span class="s2">.</span><span class="s0">OrtEnvironment</span>
+    <span class="s0">import ai</span><span class="s2">.</span><span class="s0">onnxruntime</span><span class="s2">.</span><span class="s0">OrtSession</span>
+    <span class="s0">import java</span><span class="s2">.</span><span class="s0">nio</span><span class="s2">.</span><span class="s0">FloatBuffer</span>
+    <span class="s0">import java</span><span class="s2">.</span><span class="s0">util</span><span class="s2">.</span><span class="s0">Collections</span>
+    <span class="s0">import java</span><span class="s2">.</span><span class="s0">io</span><span class="s2">.</span><span class="s0">File</span>
+    <span class="s0">import java</span><span class="s2">.</span><span class="s0">io</span><span class="s2">.</span><span class="s0">FileOutputStream</span>
+
+    <span class="s1">class </span><span class="s0">CellposeNet</span><span class="s2">(</span><span class="s0">context: Context</span><span class="s2">) {</span>
+        <span class="s0">private </span><span class="s1">val </span><span class="s0">env </span><span class="s2">= </span><span class="s0">OrtEnvironment</span><span class="s2">.</span><span class="s0">getEnvironment</span><span class="s2">()</span>
+        <span class="s0">private lateinit </span><span class="s1">var </span><span class="s0">session: OrtSession</span>
+
+        <span class="s0">init </span><span class="s2">{</span>
+            <span class="s1">try </span><span class="s2">{</span>
+                <span class="s3">// 1. 确定文件路径</span>
+                <span class="s1">val </span><span class="s0">modelFile </span><span class="s2">= </span><span class="s0">File</span><span class="s2">(</span><span class="s0">context</span><span class="s2">.</span><span class="s0">filesDir</span><span class="s2">, </span><span class="s4">&quot;cellpose_int8.onnx&quot;</span><span class="s2">)</span>
+
+                <span class="s3">// 2. 搬运模型：只有不存在时才搬运</span>
+                <span class="s1">if </span><span class="s2">(!</span><span class="s0">modelFile</span><span class="s2">.</span><span class="s0">exists</span><span class="s2">()) {</span>
+                    <span class="s0">android</span><span class="s2">.</span><span class="s0">util</span><span class="s2">.</span><span class="s0">Log</span><span class="s2">.</span><span class="s0">d</span><span class="s2">(</span><span class="s4">&quot;CellposeNet&quot;</span><span class="s2">, </span><span class="s4">&quot;检测到模型不存在，开始从 assets 搬运...&quot;</span><span class="s2">)</span>
+                    <span class="s0">context</span><span class="s2">.</span><span class="s0">assets</span><span class="s2">.</span><span class="s0">open</span><span class="s2">(</span><span class="s4">&quot;cellpose_int8.onnx&quot;</span><span class="s2">).</span><span class="s0">use </span><span class="s2">{ </span><span class="s0">input </span><span class="s2">-&gt;</span>
+                        <span class="s0">FileOutputStream</span><span class="s2">(</span><span class="s0">modelFile</span><span class="s2">).</span><span class="s0">use </span><span class="s2">{ </span><span class="s0">output </span><span class="s2">-&gt;</span>
+                            <span class="s0">input</span><span class="s2">.</span><span class="s0">copyTo</span><span class="s2">(</span><span class="s0">output</span><span class="s2">)</span>
+                            <span class="s0">output</span><span class="s2">.</span><span class="s0">flush</span><span class="s2">()</span>
+                            <span class="s0">output</span><span class="s2">.</span><span class="s0">fd</span><span class="s2">.</span><span class="s0">sync</span><span class="s2">() </span><span class="s3">// 确保数据物理落盘</span>
+                        <span class="s2">}</span>
+                    <span class="s2">}</span>
+                    <span class="s0">modelFile</span><span class="s2">.</span><span class="s0">setReadable</span><span class="s2">(</span><span class="s1">true</span><span class="s2">, </span><span class="s1">false</span><span class="s2">) </span><span class="s3">// 赋予读取权限</span>
+                    <span class="s0">android</span><span class="s2">.</span><span class="s0">util</span><span class="s2">.</span><span class="s0">Log</span><span class="s2">.</span><span class="s0">d</span><span class="s2">(</span><span class="s4">&quot;CellposeNet&quot;</span><span class="s2">, </span><span class="s4">&quot;模型搬运完成！&quot;</span><span class="s2">)</span>
+                    <span class="s0">Thread</span><span class="s2">.</span><span class="s0">sleep</span><span class="s2">(</span><span class="s5">500</span><span class="s2">) </span><span class="s3">// 稳一手，给系统同步时间</span>
+                <span class="s2">}</span>
+
+                <span class="s3">// 3. 核心加载：这里只加载一次！</span>
+                <span class="s1">if </span><span class="s2">(</span><span class="s0">modelFile</span><span class="s2">.</span><span class="s0">exists</span><span class="s2">() &amp;&amp; </span><span class="s0">modelFile</span><span class="s2">.</span><span class="s0">canRead</span><span class="s2">()) {</span>
+                    <span class="s0">android</span><span class="s2">.</span><span class="s0">util</span><span class="s2">.</span><span class="s0">Log</span><span class="s2">.</span><span class="s0">d</span><span class="s2">(</span><span class="s4">&quot;CellposeNet&quot;</span><span class="s2">, </span><span class="s4">&quot;准备创建 ONNX Session...&quot;</span><span class="s2">)</span>
+                    <span class="s0">session </span><span class="s2">= </span><span class="s0">env</span><span class="s2">.</span><span class="s0">createSession</span><span class="s2">(</span><span class="s0">modelFile</span><span class="s2">.</span><span class="s0">absolutePath</span><span class="s2">)</span>
+                    <span class="s0">android</span><span class="s2">.</span><span class="s0">util</span><span class="s2">.</span><span class="s0">Log</span><span class="s2">.</span><span class="s0">d</span><span class="s2">(</span><span class="s4">&quot;CellposeNet&quot;</span><span class="s2">, </span><span class="s4">&quot;恭喜！ONNX Session 加载成功！&quot;</span><span class="s2">)</span>
+                <span class="s2">} </span><span class="s1">else </span><span class="s2">{</span>
+                    <span class="s0">android</span><span class="s2">.</span><span class="s0">util</span><span class="s2">.</span><span class="s0">Log</span><span class="s2">.</span><span class="s0">e</span><span class="s2">(</span><span class="s4">&quot;CellposeNet&quot;</span><span class="s2">, </span><span class="s4">&quot;错误：模型文件不可读或不存在&quot;</span><span class="s2">)</span>
+                <span class="s2">}</span>
+
+            <span class="s2">} </span><span class="s0">catch </span><span class="s2">(</span><span class="s0">e: Exception</span><span class="s2">) {</span>
+                <span class="s0">android</span><span class="s2">.</span><span class="s0">util</span><span class="s2">.</span><span class="s0">Log</span><span class="s2">.</span><span class="s0">e</span><span class="s2">(</span><span class="s4">&quot;CellposeNet&quot;</span><span class="s2">, </span><span class="s4">&quot;初始化失败，详细原因: </span><span class="s1">${</span><span class="s0">e</span><span class="s2">.</span><span class="s0">message</span><span class="s1">}</span><span class="s4">&quot;</span><span class="s2">)</span>
+                <span class="s0">e</span><span class="s2">.</span><span class="s0">printStackTrace</span><span class="s2">()</span>
+            <span class="s2">}</span>
+        <span class="s2">}</span>
+
+
+
+        <span class="s6">/**</span>
+         <span class="s6">* 输入彩色 Bitmap，输出 256x256 的细胞概率图</span>
+         <span class="s6">*/</span>
+        <span class="s1">fun </span><span class="s0">predict</span><span class="s2">(</span><span class="s0">bitmap: Bitmap</span><span class="s2">)</span><span class="s0">: FloatArray </span><span class="s2">{</span>
+            <span class="s3">// 1. 强制缩放到模型导出的尺寸 256x256</span>
+            <span class="s1">val </span><span class="s0">resizedBitmap </span><span class="s2">= </span><span class="s0">Bitmap</span><span class="s2">.</span><span class="s0">createScaledBitmap</span><span class="s2">(</span><span class="s0">bitmap</span><span class="s2">, </span><span class="s5">256</span><span class="s2">, </span><span class="s5">256</span><span class="s2">, </span><span class="s1">true</span><span class="s2">)</span>
+
+            <span class="s3">// 2. 准备 FloatBuffer [1 * 3 * 256 * 256]</span>
+            <span class="s1">val </span><span class="s0">imgData </span><span class="s2">= </span><span class="s0">FloatBuffer</span><span class="s2">.</span><span class="s0">allocate</span><span class="s2">(</span><span class="s5">1 </span><span class="s2">* </span><span class="s5">3 </span><span class="s2">* </span><span class="s5">256 </span><span class="s2">* </span><span class="s5">256</span><span class="s2">)</span>
+            <span class="s0">imgData</span><span class="s2">.</span><span class="s0">rewind</span><span class="s2">()</span>
+
+            <span class="s1">val </span><span class="s0">pixels </span><span class="s2">= </span><span class="s0">IntArray</span><span class="s2">(</span><span class="s5">256 </span><span class="s2">* </span><span class="s5">256</span><span class="s2">)</span>
+            <span class="s0">resizedBitmap</span><span class="s2">.</span><span class="s0">getPixels</span><span class="s2">(</span><span class="s0">pixels</span><span class="s2">, </span><span class="s5">0</span><span class="s2">, </span><span class="s5">256</span><span class="s2">, </span><span class="s5">0</span><span class="s2">, </span><span class="s5">0</span><span class="s2">, </span><span class="s5">256</span><span class="s2">, </span><span class="s5">256</span><span class="s2">)</span>
+
+            <span class="s3">// 3. 归一化并按 CHW (通道, 高, 宽) 排布</span>
+            <span class="s1">for </span><span class="s2">(</span><span class="s0">pixel </span><span class="s1">in </span><span class="s0">pixels</span><span class="s2">) </span><span class="s0">imgData</span><span class="s2">.</span><span class="s0">put</span><span class="s2">(</span><span class="s0">Color</span><span class="s2">.</span><span class="s0">red</span><span class="s2">(</span><span class="s0">pixel</span><span class="s2">) / </span><span class="s5">255.0f</span><span class="s2">)</span>
+            <span class="s1">for </span><span class="s2">(</span><span class="s0">pixel </span><span class="s1">in </span><span class="s0">pixels</span><span class="s2">) </span><span class="s0">imgData</span><span class="s2">.</span><span class="s0">put</span><span class="s2">(</span><span class="s0">Color</span><span class="s2">.</span><span class="s0">green</span><span class="s2">(</span><span class="s0">pixel</span><span class="s2">) / </span><span class="s5">255.0f</span><span class="s2">)</span>
+            <span class="s1">for </span><span class="s2">(</span><span class="s0">pixel </span><span class="s1">in </span><span class="s0">pixels</span><span class="s2">) </span><span class="s0">imgData</span><span class="s2">.</span><span class="s0">put</span><span class="s2">(</span><span class="s0">Color</span><span class="s2">.</span><span class="s0">blue</span><span class="s2">(</span><span class="s0">pixel</span><span class="s2">) / </span><span class="s5">255.0f</span><span class="s2">)</span>
+
+            <span class="s0">imgData</span><span class="s2">.</span><span class="s0">rewind</span><span class="s2">()</span>
+
+            <span class="s3">// 4. 封装成 Tensor 并运行</span>
+            <span class="s1">val </span><span class="s0">inputName </span><span class="s2">= </span><span class="s0">session</span><span class="s2">.</span><span class="s0">inputNames</span><span class="s2">.</span><span class="s0">first</span><span class="s2">()</span>
+            <span class="s1">val </span><span class="s0">inputShape </span><span class="s2">= </span><span class="s0">longArrayOf</span><span class="s2">(</span><span class="s5">1</span><span class="s2">, </span><span class="s5">3</span><span class="s2">, </span><span class="s5">256</span><span class="s2">, </span><span class="s5">256</span><span class="s2">)</span>
+            <span class="s1">val </span><span class="s0">inputTensor </span><span class="s2">= </span><span class="s0">OnnxTensor</span><span class="s2">.</span><span class="s0">createTensor</span><span class="s2">(</span><span class="s0">env</span><span class="s2">, </span><span class="s0">imgData</span><span class="s2">, </span><span class="s0">inputShape</span><span class="s2">)</span>
+
+            <span class="s1">val </span><span class="s0">result </span><span class="s2">= </span><span class="s0">session</span><span class="s2">.</span><span class="s0">run</span><span class="s2">(</span><span class="s0">Collections</span><span class="s2">.</span><span class="s0">singletonMap</span><span class="s2">(</span><span class="s0">inputName</span><span class="s2">, </span><span class="s0">inputTensor</span><span class="s2">))</span>
+
+            <span class="s3">// 明确输出结构 [Batch][Channel][Height][Width]</span>
+            <span class="s1">val </span><span class="s0">outputRaw </span><span class="s2">= </span><span class="s0">result</span><span class="s2">[</span><span class="s5">0</span><span class="s2">].</span><span class="s0">value </span><span class="s1">as </span><span class="s0">Array</span><span class="s2">&lt;*&gt;</span>
+            <span class="s1">val </span><span class="s0">allChannels </span><span class="s2">= </span><span class="s0">outputRaw</span><span class="s2">[</span><span class="s5">0</span><span class="s2">] </span><span class="s1">as </span><span class="s0">Array</span><span class="s2">&lt;</span><span class="s0">Array</span><span class="s2">&lt;</span><span class="s0">FloatArray</span><span class="s2">&gt;&gt; </span><span class="s3">// [3][256][256]</span>
+
+            <span class="s1">val </span><span class="s0">numChannels </span><span class="s2">= </span><span class="s5">3</span>
+            <span class="s1">val </span><span class="s0">h </span><span class="s2">= </span><span class="s5">256</span>
+            <span class="s1">val </span><span class="s0">w </span><span class="s2">= </span><span class="s5">256</span>
+            <span class="s1">val </span><span class="s0">flatOutput </span><span class="s2">= </span><span class="s0">FloatArray</span><span class="s2">(</span><span class="s0">numChannels </span><span class="s2">* </span><span class="s0">h </span><span class="s2">* </span><span class="s0">w</span><span class="s2">)</span>
+
+            <span class="s3">// 依次拷贝三个通道的数据</span>
+            <span class="s1">for </span><span class="s2">(</span><span class="s0">c </span><span class="s1">in </span><span class="s5">0 </span><span class="s0">until numChannels</span><span class="s2">) {</span>
+                <span class="s1">for </span><span class="s2">(</span><span class="s0">i </span><span class="s1">in </span><span class="s5">0 </span><span class="s0">until h</span><span class="s2">) {</span>
+                    <span class="s0">System</span><span class="s2">.</span><span class="s0">arraycopy</span><span class="s2">(</span><span class="s0">allChannels</span><span class="s2">[</span><span class="s0">c</span><span class="s2">][</span><span class="s0">i</span><span class="s2">], </span><span class="s5">0</span><span class="s2">, </span><span class="s0">flatOutput</span><span class="s2">, </span><span class="s0">c </span><span class="s2">* </span><span class="s0">h </span><span class="s2">* </span><span class="s0">w </span><span class="s2">+ </span><span class="s0">i </span><span class="s2">* </span><span class="s0">w</span><span class="s2">, </span><span class="s0">w</span><span class="s2">)</span>
+                <span class="s2">}</span>
+            <span class="s2">}</span>
+
+            <span class="s0">inputTensor</span><span class="s2">.</span><span class="s0">close</span><span class="s2">()</span>
+            <span class="s0">result</span><span class="s2">.</span><span class="s0">close</span><span class="s2">()</span><span class="s3">// 5. 处理输出 (解决 float[][] 转换问题的核心代码)</span>
+
+            <span class="s1">return </span><span class="s0">flatOutput</span>
+        <span class="s2">}</span>
+
+        <span class="s1">fun </span><span class="s0">close</span><span class="s2">() {</span>
+            <span class="s0">session</span><span class="s2">.</span><span class="s0">close</span><span class="s2">()</span>
+            <span class="s0">env</span><span class="s2">.</span><span class="s0">close</span><span class="s2">()</span>
+        <span class="s2">}</span>
+    <span class="s2">}</span>
+</pre>
+</body>
+</html>

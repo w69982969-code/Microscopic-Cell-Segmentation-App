@@ -1,0 +1,42 @@
+# Built artifacts
+*.apk
+*.aar
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+
+# Gradle files
+.gradle/
+build/
+
+# Local configuration file (contains local paths to SDKs)
+local.properties
+
+# Log files
+*.log
+
+# Android Studio internal files
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/gradle.xml
+.idea/assetWizardSettings.xml
+.idea/dictionaries
+.idea/libraries
+.idea/caches
+
+# Keystore files (Signatures)
+*.jks
+*.keystore
+
+# Exclude ONNX models since you decided not to upload them now
+*.onnx
